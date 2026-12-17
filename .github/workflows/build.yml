@@ -1,0 +1,28 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Prepare
+        run: |
+          V=1.21.11-61.1.12
+          curl -fLo mdk.zip https://maven.minecraftforge.net/net/minecraftforge/forge/$V/forge-$V-mdk.zip
+          unzip -q mdk.zip -d mod
+          rm -rf mod/src/main/java mod/src/main/resources/assets mod/src/main/resources/data
+          unzip -oq robot_src.zip -d mod
+          grep -rIl examplemod mod | xargs sed -i 's/examplemod/robot/g'
+      - name: Build
+        run: |
+          cd mod
+          chmod +x gradlew
+          ./gradlew build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: robot
+          path: mod/build/libs/*.jar
